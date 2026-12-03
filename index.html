@@ -316,15 +316,18 @@ dialog::backdrop { background:#28121dcc;backdrop-filter:blur(3px); }
                             <div>
                                 <label class="field-label" for="p-category">التصنيف</label>
                                 <select id="p-category" required class="field-input">
-                                    <option value="face">الوجه • Face</option>
+                                    <option value="face">مكياج الوجه • Face Makeup</option>
                                     <option value="lips">الشفاه • Lips</option>
                                     <option value="eyes">العيون • Eyes</option>
-                                    <option value="foundation">الأساس • Foundation</option>
-                                    <option value="setting">مثبتات • Setting</option>
+                                    <option value="foundation">الأساس والكونسيلر • Foundation &amp; Concealer</option>
+                                    <option value="setting">مثبتات وبودرة • Setting</option>
                                     <option value="gifts">هدايا • Gifts</option>
                                     <option value="packages">باكدجات • Packages</option>
                                     <option value="nails">أظافر • Nails</option>
-                                    <option value="accessories">اكسسوارات • Accessories</option>
+                                    <option value="skincare">العناية بالبشرة</option>
+                                    <option value="body">العناية بالجسم</option>
+                                    <option value="fragrance">العطور ومعطرات الجسم</option>
+                                    <option value="accessories">فرش وأدوات • Brushes &amp; Tools</option>
                                     <option value="sale">مخفض • Sale</option>
                                 </select>
                             </div>
@@ -450,15 +453,18 @@ dialog::backdrop { background:#28121dcc;backdrop-filter:blur(3px); }
             <input type="text" aria-label="البحث عن منتج" id="search-products" oninput="filterProductList()" placeholder="ابحثي عن منتج..." class="field-input w-52">
             <select aria-label="التصنيف" id="filter-category" onchange="filterProductList()" class="field-input w-44">
                 <option value="">كل التصنيفات</option>
-                <option value="face">الوجه</option>
+                <option value="face">مكياج الوجه</option>
                 <option value="lips">الشفاه</option>
                 <option value="eyes">العيون</option>
-                <option value="foundation">الأساس</option>
-                <option value="setting">مثبتات</option>
+                <option value="foundation">الأساس والكونسيلر</option>
+                <option value="setting">مثبتات وبودرة</option>
                 <option value="gifts">هدايا</option>
                 <option value="packages">باكدجات</option>
                 <option value="nails">أظافر</option>
-                <option value="accessories">اكسسوارات</option>
+                <option value="skincare">العناية بالبشرة</option>
+                <option value="body">العناية بالجسم</option>
+                <option value="fragrance">العطور ومعطرات الجسم</option>
+                <option value="accessories">فرش وأدوات</option>
                 <option value="sale">مخفض</option>
             </select>
             <select aria-label="حالة المخزون" id="filter-stock" onchange="filterProductList()" class="field-input w-36">
@@ -511,7 +517,7 @@ function adminProduct(snapshot) {
         return { ...shade, id: shade.id ?? `shade-${index}`, images, image: images[0] || '', _index: index };
     });
     const created = data.created_at?.toDate ? data.created_at.toDate().toISOString() : data.created_at ?? null;
-    return { ...data, id: snapshot.id, created_at: created, shades, images: shades.map(s => s.image).filter(Boolean) };
+    return { ...data, category: window.BeautyCategories.resolveCategory({ ...data, id: snapshot.id }), id: snapshot.id, created_at: created, shades, images: shades.map(s => s.image).filter(Boolean) };
 }
 
 async function readCatalogue() {
@@ -557,7 +563,7 @@ async function storeShadePhotos(shades) {
     return stored;
 }
 
-const CATEGORIES = { face:'الوجه', lips:'الشفاه', eyes:'العيون', foundation:'الأساس', setting:'مثبتات', gifts:'هدايا', packages:'باكدجات', nails:'أظافر', accessories:'اكسسوارات', sale:'مخفض' };
+const CATEGORIES = { skincare:'العناية بالبشرة', body:'العناية بالجسم', fragrance:'العطور ومعطرات الجسم', other:'منتجات أخرى', face:'مكياج الوجه', lips:'الشفاه', eyes:'العيون', foundation:'الأساس والكونسيلر', setting:'مثبتات وبودرة', gifts:'هدايا', packages:'باكدجات', nails:'أظافر', accessories:'فرش وأدوات', sale:'مخفض' };
 
 // ─── Toast ─────────────────────────────────────────────────────────────────────
 function showToast(msg, type = 'success', duration = 3500) {
@@ -1171,6 +1177,8 @@ async function deleteProduct(id) {
 
 </script>
 <script type="module">
+import * as BeautyCategories from '../category-rules.mjs';
+window.BeautyCategories = BeautyCategories;
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js';
 import { connectAuthEmulator, getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
 import { Bytes, collection, connectFirestoreEmulator, doc, getDoc, getDocs, getFirestore, setDoc, writeBatch } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
