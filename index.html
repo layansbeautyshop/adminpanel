@@ -1176,13 +1176,24 @@ async function deleteProduct(id) {
 }
 
 </script>
+<script>
+// Prevent a silent form reload when a module cannot load.
+window.adminAuthReady = false;
+document.getElementById('auth-form').addEventListener('submit', event => {
+    if (window.adminAuthReady) return;
+    event.preventDefault();
+    const message = document.getElementById('auth-error');
+    message.textContent = window.adminAuthFailure || 'جاري تحميل تسجيل الدخول. انتظري قليلاً ثم حاولي مرة أخرى.';
+    message.classList.remove('hidden');
+});
+</script>
 <script type="module">
-import * as BeautyCategories from '../category-rules.mjs';
-window.BeautyCategories = BeautyCategories;
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js';
-import { connectAuthEmulator, getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
-import { Bytes, collection, connectFirestoreEmulator, doc, getDoc, getDocs, getFirestore, setDoc, writeBatch } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
+try {
+const { initializeApp } = await import('https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js');
+const { connectAuthEmulator, getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } = await import('https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js');
+const { Bytes, collection, connectFirestoreEmulator, doc, getDoc, getDocs, getFirestore, setDoc, writeBatch } = await import('https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js');
 
+window.BeautyCategories = await import('./category-rules.mjs?v=2');
 const app = initializeApp({
     apiKey: 'AIzaSyA3F5PJYe9RanZfF2JMh2MdKMIFDgv7PyE',
     authDomain: 'layansbeautyshop-d8135.firebaseapp.com',
@@ -1204,13 +1215,26 @@ const error = document.getElementById('auth-error');
 const showError = message => { error.textContent = message; error.classList.remove('hidden'); };
 document.getElementById('auth-form').addEventListener('submit', async event => {
     event.preventDefault();
+    const button = event.currentTarget.querySelector('button[type="submit"], button:not([type])');
+    if (button.disabled) return;
+    button.disabled = true;
+    button.textContent = 'جاري تسجيل الدخول...';
     error.classList.add('hidden');
     try {
         await signInWithEmailAndPassword(auth, document.getElementById('auth-email').value.trim(), document.getElementById('auth-password').value);
-    } catch {
-        showError('البريد الإلكتروني أو كلمة المرور غير صحيحة');
+    } catch (err) {
+        const messages = {
+            'auth/network-request-failed': 'تعذّر الاتصال. تحققي من الإنترنت وحاولي مرة أخرى.',
+            'auth/too-many-requests': 'محاولات كثيرة. انتظري قليلاً قبل المحاولة مجدداً.',
+            'auth/operation-not-allowed': 'تسجيل الدخول بكلمة المرور غير مفعّل في إعدادات المتجر.'
+        };
+        showError(messages[err.code] || 'تعذّر الدخول. استخدمي البريد وكلمة المرور الخاصة بحساب إدارة المتجر.');
+    } finally {
+        button.disabled = false;
+        button.textContent = 'دخول';
     }
 });
+window.adminAuthReady = true;
 let ready = false;
 onAuthStateChanged(auth, async user => {
     if (!user) { screen.classList.remove('hidden'); return; }
@@ -1225,6 +1249,16 @@ onAuthStateChanged(auth, async user => {
     document.getElementById('auth-password').value = '';
     if (!ready) { ready = true; window.dispatchEvent(new Event('firebase-ready')); }
 });
+ } catch (failure) {
+    console.error('Admin login initialization failed:', failure);
+    const notice = document.getElementById('auth-error');
+    notice.textContent = 'تعذّر تحميل تسجيل الدخول: ' + (failure.code || failure.message || 'خطأ غير معروف');
+    notice.classList.remove('hidden');
+    window.adminAuthReady = false;
+    window.adminAuthFailure = notice.textContent;
+}
 </script>
 </body>
 </html>
+
+
